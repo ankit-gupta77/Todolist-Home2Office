@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kids Essentials Planner Dashboard</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    body.dark {
+      background: #020617;
+      color: #f8fafc;
+    }
+
+    header {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .toggle,
+    .export-btn {
+      position: absolute;
+      top: 20px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .toggle {
+      right: 20px;
+      background: #facc15;
+    }
+
+    .export-btn {
+      right: 150px;
+      background: #2563eb;
+      color: white;
+    }
+
+    body.dark .toggle {
+      background: #334155;
+      color: white;
+    }
+
+    body.dark .export-btn {
+      background: #3b82f6;
+    }
+
+    .container {
+      max-width: 1000px;
+      width: 95%;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .cards,
+    .summary-cards,
+    .upcoming-tasks {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .card,
+    .summary-card,
+    .task-card {
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      color: white;
+      padding: 20px;
+      border-radius: 14px;
+      text-align: center;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .card:hover,
+    .summary-card:hover,
+    .task-card:hover {
+      transform: scale(1.05);
+    }
+
+    .message {
+      text-align: center;
+      margin-bottom: 10px;
+      display: none;
+      font-weight: 500;
+    }
+
+    .success {
+      color: #16a34a;
+    }
+
+    .warning {
+      color: #dc2626;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      width: 450px;
+      max-width: 95%;
+      padding: 20px;
+      border-radius: 14px;
+    }
+
+    body.dark .modal-content {
+      background: #0f172a;
+      color: white;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 8px;
+      border: 1px solid #cbd5f5;
+    }
+
+    body.dark input,
+    body.dark select {
+      background: #020617;
+      color: white;
+      border: 1px solid #475569;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+      margin-top: 5px;
+    }
+
+    .save {
+      background: #2563eb;
+      color: white;
+    }
+
+    .close {
+      background: #ef4444;
+      color: white;
+    }
+
+    .edit-btn {
+      background: #14b8a6;
+      color: white;
+      margin-left: 5px;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      color: white;
+      margin-left: 5px;
+    }
+
+    .data {
+      margin-top: 10px;
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    body.dark .data {
+      background: #020617;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px;
+      border-bottom: 1px solid #cbd5f5;
+      cursor: grab;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-left: 10px;
+      color: white;
+    }
+
+    .needed {
+      background: #f97316;
+    }
+
+    .completed {
+      background: #22c55e;
+    }
+
+    .overdue {
+      background: #dc2626;
+    }
+
+    .empty {
+      text-align: center;
+      color: #64748b;
+      margin-top: 10px;
+    }
+
+    .back {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .back a {
+      text-decoration: none;
+      background: #2563eb;
+      color: white;
+      padding: 10px 18px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    🎒 Kids Essentials Planner
+    <button class="export-btn" onclick="exportExcel()">📥 Export Excel</button>
+    <button class="toggle" onclick="toggleDark()">🌙</button>
+  </header>
+
+  <div class="container">
+
+    <p id="msg" class="message"></p>
+
+    <h1>⏰ Upcoming Tasks</h1>
+    <div class="upcoming-tasks" id="upcomingTasks">
+      <!-- Upcoming homework/exams -->
+    </div>
+
+    <h1>📊 Summary</h1>
+    <div class="summary-cards" id="summaryCards"></div>
+
+    <h1>🗂 Sections</h1>
+    <div class="cards">
+      <div class="card" onclick="openModal('books')">📚 Books</div>
+      <div class="card" onclick="openModal('stationery')">📝 Stationery</div>
+      <div class="card" onclick="openModal('sports')">⚽ Sports</div>
+      <div class="card" onclick="openModal('homework')">📑 Homework</div>
+      <div class="card" onclick="openModal('exam')">📝 Exams</div>
+      <div class="card" onclick="openModal('syllabus')">📖 Syllabus</div>
+    </div>
+
+    <div class="back">
+      <a href="main.html">⬅ Back to Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <h3 id="modalTitle"></h3>
+      <input id="itemName" placeholder="Add Item" />
+      <input type="date" id="dueDate" />
+      <select id="itemStatus">
+        <option value="Needed">Needed</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <button class="save" onclick="saveData()">Save</button>
+      <button class="close" onclick="closeModal()">Close</button>
+      <input id="search" placeholder="🔍 Search..." oninput="render()" style="margin-top:10px" />
+      <div id="dataBox" class="data"></div>
+      <div id="emptyBox" class="empty">No records available</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { supabase } from './supabaseClient.js';
+
+    let currentKey = "";
+    let editId = null;
+    let allKidsItems = [];
+
+    const modal = document.getElementById("modal");
+    const modalTitle = document.getElementById("modalTitle");
+    const itemName = document.getElementById("itemName");
+    const itemStatus = document.getElementById("itemStatus");
+    const dueDateInput = document.getElementById("dueDate");
+    const dataBox = document.getElementById("dataBox");
+    const emptyBox = document.getElementById("emptyBox");
+    const msg = document.getElementById("msg");
+    const searchInput = document.getElementById("search");
+    const summaryCards = document.getElementById("summaryCards");
+    const upcomingTasks = document.getElementById("upcomingTasks");
+
+    // Check Session
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) window.location.href = "index.html";
+
+    // Initial Fetch
+    fetchData();
+
+    async function fetchData() {
+      const { data, error } = await supabase
+        .from('kids_items')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error) {
+        allKidsItems = data;
+        updateSummary();
+        updateUpcomingTasks();
+        if (modal.style.display === "flex") {
+          render();
+        }
+      }
+    }
+
+    window.showMessage = function (text, type) {
+      msg.innerText = text;
+      msg.className = `message ${type}`;
+      msg.style.display = "block";
+      setTimeout(() => msg.style.display = "none", 2000);
+    }
+
+    window.openModal = function (key) {
+      currentKey = key;
+      modalTitle.innerText = key.toUpperCase();
+      itemName.value = "";
+      itemStatus.value = "Needed";
+      editId = null;
+      searchInput.value = "";
+
+      if (key === "homework" || key === "exam") {
+        dueDateInput.style.display = "block";
+      } else {
+        dueDateInput.style.display = "none";
+        dueDateInput.value = "";
+      }
+
+      itemName.placeholder = "Add " + key.charAt(0).toUpperCase() + key.slice(1);
+      modal.style.display = "flex";
+      render();
+    }
+
+    window.closeModal = function () {
+      modal.style.display = "none";
+    }
+
+    window.saveData = async function () {
+      const name = itemName.value.trim();
+      const status = itemStatus.value;
+      const dueDate = dueDateInput.value || null;
+
+      if (!name) return showMessage("Enter item name", "warning");
+
+      const itemPayload = {
+        name,
+        status,
+        category: currentKey,
+        due_date: dueDate,
+        user_id: session.user.id
+      };
+
+      if (editId) {
+        const { error } = await supabase
+          .from('kids_items')
+          .update(itemPayload)
+          .eq('id', editId);
+
+        if (error) showMessage(error.message, "warning");
+        else {
+          showMessage("Item updated", "success");
+          editId = null;
+        }
+      } else {
+        const { error } = await supabase
+          .from('kids_items')
+          .insert([itemPayload]);
+
+        if (error) showMessage(error.message, "warning");
+        else showMessage("Item added", "success");
+      }
+
+      itemName.value = "";
+      dueDateInput.value = "";
+      itemStatus.value = "Needed";
+
+      fetchData(); // Refresh all data
+    }
+
+    window.render = function () {
+      dataBox.innerHTML = "";
+      const search = searchInput.value.toLowerCase();
+
+      const filtered = allKidsItems.filter(i =>
+        i.category === currentKey &&
+        i.name.toLowerCase().includes(search)
+      );
+
+      if (filtered.length === 0) {
+        emptyBox.style.display = "block";
+        return;
+      }
+
+      emptyBox.style.display = "none";
+
+      filtered.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        let dueText = item.due_date ? ` (Due: ${item.due_date})` : "";
+        let badgeClass = item.status.toLowerCase();
+        const now = new Date();
+
+        if (item.due_date && item.status === "Needed" && new Date(item.due_date) < now) {
+          badgeClass = "overdue";
+        }
+
+        row.innerHTML = `<span>${item.name}${dueText} <span class="badge ${badgeClass}">${badgeClass.charAt(0).toUpperCase() + badgeClass.slice(1)}</span></span>
+      <span>
+        <button class="edit-btn" onclick="editItem('${item.id}')">Edit</button>
+        <button class="delete-btn" onclick="deleteItem('${item.id}')">Delete</button>
+      </span>`;
+
+        dataBox.appendChild(row);
+      });
+    }
+
+    window.editItem = function (id) {
+      const item = allKidsItems.find(i => i.id === id);
+      if (!item) return;
+
+      itemName.value = item.name;
+      itemStatus.value = item.status;
+      dueDateInput.value = item.due_date || "";
+      editId = id;
+    }
+
+    window.deleteItem = async function (id) {
+      if (!confirm("Delete this item?")) return;
+
+      const { error } = await supabase.from('kids_items').delete().eq('id', id);
+
+      if (error) showMessage(error.message, "warning");
+      else {
+        showMessage("Item deleted", "warning");
+        fetchData();
+      }
+    }
+
+    window.toggleDark = function () {
+      document.body.classList.toggle("dark");
+      localStorage.setItem("darkMode", document.body.classList.contains("dark"));
+    }
+
+    if (localStorage.getItem("darkMode") === "true") {
+      document.body.classList.add("dark");
+    }
+
+    window.onclick = function (e) {
+      if (e.target === modal) closeModal();
+    }
+
+    window.exportExcel = function () {
+      let itemsToExport = allKidsItems;
+      if (currentKey) {
+        itemsToExport = allKidsItems.filter(i => i.category === currentKey);
+      }
+
+      if (!itemsToExport.length) return showMessage("No items to export", "warning");
+
+      let table = `<table><tr><th>Category</th><th>Item</th><th>Status</th><th>Due Date</th></tr>`;
+      itemsToExport.forEach(item => {
+        table += `<tr><td>${item.category}</td><td>${item.name}</td><td>${item.status}</td><td>${item.due_date || ""}</td></tr>`;
+      });
+      table += `</table>`;
+
+      const blob = new Blob([table], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "kids_essentials.xls";
+      a.click();
+      URL.revokeObjectURL(url);
+      showMessage("Excel exported successfully", "success");
+    }
+
+    window.updateSummary = function () {
+      summaryCards.innerHTML = "";
+      const sections = ["books", "stationery", "sports", "homework", "exam"];
+
+      sections.forEach(sec => {
+        const items = allKidsItems.filter(i => i.category === sec);
+
+        if (sec === "books") {
+          summaryCards.innerHTML += `<div class="summary-card">📚 Books<br>${items.length}</div>`;
+        } else if (sec === "stationery") {
+          summaryCards.innerHTML += `<div class="summary-card">📝 Stationery<br>${items.length}</div>`;
+        } else if (sec === "homework") {
+          const pending = items.filter(i => i.status === "Needed").length;
+          const completed = items.filter(i => i.status === "Completed").length;
+          summaryCards.innerHTML += `<div class="summary-card">📑 Homework<br>Pending: ${pending}<br>Completed: ${completed}</div>`;
+        } else if (sec === "exam") {
+          const upcoming = items.filter(i => i.due_date && new Date(i.due_date) >= new Date()).length;
+          summaryCards.innerHTML += `<div class="summary-card">📝 Upcoming Exams<br>${upcoming}</div>`;
+        }
+      });
+    }
+
+    window.updateUpcomingTasks = function () {
+      upcomingTasks.innerHTML = "";
+      const now = new Date();
+
+      const tasks = allKidsItems.filter(i =>
+        (i.category === 'homework' || i.category === 'exam') &&
+        i.due_date &&
+        new Date(i.due_date) >= now
+      ).sort((a, b) => new Date(a.due_date) - new Date(b.due_date)).slice(0, 6);
+
+      tasks.forEach(item => {
+        let badgeClass = "needed";
+        if (item.status === "Completed") badgeClass = "completed";
+        else if (new Date(item.due_date) < now) badgeClass = "overdue";
+
+        const icon = item.category === 'homework' ? '📑' : '📝';
+        upcomingTasks.innerHTML += `<div class="task-card">${icon} ${item.name} <br>Due: ${item.due_date} <span class="badge ${badgeClass}">${badgeClass.charAt(0).toUpperCase() + badgeClass.slice(1)}</span></div>`;
+      });
+
+      if (upcomingTasks.innerHTML === "") {
+        upcomingTasks.innerHTML = `<div class="task-card">No upcoming tasks</div>`;
+      }
+    }
+  </script>
+
+</body>
+
+</html>

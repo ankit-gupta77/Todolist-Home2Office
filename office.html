@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Office Tasks | Daily Essentials</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-light: rgba(255, 255, 255, 0.95);
+      --bg-dark: #0f172a;
+      --card-light: #ffffff;
+      --card-dark: #1e293b;
+      --text-light: #0f172a;
+      --text-dark: #f8fafc;
+      --primary: #6366f1;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: #ffffff;
+      color: var(--text-light);
+    }
+
+    body.dark {
+      background: #020617;
+      color: var(--text-dark);
+    }
+
+    header {
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 600;
+      position: relative;
+    }
+
+    .toggle-btn {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      background: #facc15;
+    }
+
+    body.dark .toggle-btn {
+      background: #334155;
+      color: white;
+    }
+
+    .container {
+      max-width: 900px;
+      width: 95%;
+      margin: 30px auto;
+      background: var(--bg-light);
+      padding: 25px;
+      border-radius: 18px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    body.dark .container {
+      background: var(--card-dark);
+      border-color: #334155;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .form-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    input,
+    select,
+    button {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5f5;
+      font-family: inherit;
+    }
+
+    body.dark input,
+    body.dark select {
+      background: #020617;
+      color: white;
+      border: 1px solid #475569;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th,
+    td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      background: #e0e7ff;
+    }
+
+    body.dark th {
+      background: #1e293b;
+      color: white;
+    }
+
+    tr:hover {
+      background: #f1f5f9;
+    }
+
+    body.dark tr:hover {
+      background: #334155;
+    }
+
+    .back {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .back a {
+      text-decoration: none;
+      padding: 10px 18px;
+      background: #2563eb;
+      color: white;
+      border-radius: 10px;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    💼 Office Task Management
+    <button onclick="exportExcel()"
+      style="position: absolute; right: 80px; top: 20px; background: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;">📥
+      Export</button>
+    <button class="toggle-btn" onclick="toggleDark()">🌙</button>
+  </header>
+
+  <div class="container">
+    <h2>Add Office Task</h2>
+
+    <div class="form-box">
+      <input type="text" id="empName" placeholder="Employee Name">
+      <input type="text" id="empTask" placeholder="Task Description">
+      <input type="date" id="empDate">
+      <button onclick="addTask()">Add Task</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Task</th>
+          <th>Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="taskTable"></tbody>
+    </table>
+  </div>
+
+  <div class="back">
+    <a href="main.html">⬅ Back to Dashboard</a>
+  </div>
+
+  <script type="module">
+    import { supabase } from './supabaseClient.js';
+
+    const table = document.getElementById("taskTable");
+    const empName = document.getElementById("empName");
+    const empTask = document.getElementById("empTask");
+    const empDate = document.getElementById("empDate");
+    let allTasks = [];
+
+    // Check Session
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) window.location.href = "index.html";
+
+    // Initial Fetch
+    fetchTasks();
+
+    async function fetchTasks() {
+      const { data, error } = await supabase
+        .from('office_tasks')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        alert("Error fetching tasks: " + error.message);
+        return;
+      }
+
+      allTasks = data;
+      renderTasks(data);
+    }
+
+    function renderTasks(tasks) {
+      table.innerHTML = "";
+      tasks.forEach(task => {
+        table.innerHTML += `
+          <tr>
+            <td>${task.employee_name}</td>
+            <td>${task.task_description}</td>
+            <td>${task.due_date}</td>
+            <td>
+              <button class="delete-btn" onclick="deleteTask('${task.id}')">Delete</button>
+            </td>
+          </tr>`;
+      });
+    }
+
+    window.addTask = async function () {
+      const name = empName.value.trim();
+      const work = empTask.value.trim();
+      const date = empDate.value;
+
+      if (!name || !work || !date) {
+        alert("Please fill name, task and date");
+        return;
+      }
+
+      const { error } = await supabase
+        .from('office_tasks')
+        .insert([{
+          employee_name: name,
+          task_description: work,
+          due_date: date,
+          user_id: session.user.id
+        }]);
+
+      if (error) {
+        alert("Error adding task: " + error.message);
+      } else {
+        empName.value = "";
+        empTask.value = "";
+        empDate.value = "";
+        fetchTasks();
+      }
+    }
+
+    window.exportExcel = function () {
+      if (!allTasks.length) {
+        alert("No tasks to export");
+        return;
+      }
+
+      let tableContent = `<table><tr><th>Employee</th><th>Task</th><th>Date</th></tr>`;
+      allTasks.forEach(task => {
+        tableContent += `<tr>
+          <td>${task.employee_name}</td>
+          <td>${task.task_description}</td>
+          <td>${task.due_date}</td>
+        </tr>`;
+      });
+      tableContent += `</table>`;
+
+      const blob = new Blob([tableContent], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "office_tasks.xls";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.deleteTask = async function (id) {
+      if (confirm("Delete this task?")) {
+        const { error } = await supabase
+          .from('office_tasks')
+          .delete()
+          .eq('id', id);
+
+        if (error) alert("Error deleting task: " + error.message);
+        else fetchTasks();
+      }
+    }
+
+    // Dark mode
+    window.toggleDark = function () {
+      document.body.classList.toggle("dark");
+      localStorage.setItem(
+        "darkMode",
+        document.body.classList.contains("dark")
+      );
+    }
+
+    // Load dark mode
+    if (localStorage.getItem("darkMode") === "true") {
+      document.body.classList.add("dark");
+    }
+  </script>
+
+</body>
+
+</html>
